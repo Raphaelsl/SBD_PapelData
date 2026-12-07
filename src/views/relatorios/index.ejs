@@ -1,0 +1,300 @@
+<%- include('../partials/header', { pageTitle: 'Relatórios Gerenciais' }) %>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h2 class="fw-bold text-primary mb-0">📊 Relatórios Gerenciais &amp; Consultas Analíticas</h2>
+            <p class="text-muted small mb-0">
+                Consultas SQL agregadas em tempo real (<code>JOIN</code>, <code>GROUP BY</code>, <code>HAVING</code>,
+                <code>CTE</code> e <code>UNION ALL</code>)
+            </p>
+        </div>
+        <button type="button" class="btn btn-outline-dark btn-sm" onclick="window.print()">
+            🖨️ Imprimir Relatórios
+        </button>
+    </div>
+
+    <!-- KPIs Executivos -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100 bg-success-subtle">
+                <div class="card-body">
+                    <div class="small fw-semibold text-success-emphasis">RECEITA TOTAL CONSOLIDADA (PDV + OS CONCLUÍDAS)
+                    </div>
+                    <div class="fs-3 fw-bold text-success">
+                        R$ <%= kpis.totalConsolidatedRevenue.toFixed(2).replace('.', ',' ) %>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100 <%= kpis.lowStockCount > 0 ? 'bg-warning-subtle' : '' %>">
+                <div class="card-body">
+                    <div class="small fw-semibold text-muted">PRODUTOS EM ESTOQUE CRÍTICO (&lt; MÍN.)</div>
+                    <div class="fs-3 fw-bold <%= kpis.lowStockCount > 0 ? 'text-danger' : 'text-primary' %>">
+                        <%= kpis.lowStockCount %> item(ns)
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="small fw-semibold text-muted">CUSTO ESTIMADO P/ REPOSIÇÃO MÍNIMA</div>
+                    <div class="fs-3 fw-bold text-dark">
+                        R$ <%= kpis.totalRestockCost.toFixed(2).replace('.', ',' ) %>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. Alerta de Reposição de Estoque -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h6 class="fw-bold text-danger mb-0">🚨 1. Alerta de Reposição de Estoque por Fornecedor</h6>
+            <a href="/produtos?estoque_baixo=1" class="btn btn-sm btn-outline-danger">Ir para Estoque</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Produto</th>
+                        <th>Fornecedor / Contato</th>
+                        <th class="text-center">Atual / Mín.</th>
+                        <th class="text-center">Déficit</th>
+                        <th class="text-end">Custo Unit. (R$)</th>
+                        <th class="text-end">Investimento Reposição (R$)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (lowStockItems.length===0) { %>
+                        <tr>
+                            <td colspan="6" class="text-center text-success py-3 fw-semibold">
+                                Todos os produtos ativos estão com estoque em dia!
+                            </td>
+                        </tr>
+                        <% } %>
+                            <% lowStockItems.forEach((item)=> { %>
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">
+                                            <%= item.produto_nome %>
+                                        </div>
+                                        <div class="small text-muted">EAN: <%= item.cod_barras || 'N/A' %>
+                                        </div>
+                                    </td>
+                                    <td class="small">
+                                        <div class="fw-semibold">
+                                            <%= item.fornecedor_nome %>
+                                        </div>
+                                        <div class="text-muted">
+                                            <%= item.fornecedor_telefone || '' %> &bull; <%= item.fornecedor_email || ''
+                                                    %>
+                                        </div>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="fw-bold text-danger">
+                                            <%= item.qtd_estoque %>
+                                        </span>
+                                        <span class="text-muted small">/ <%= item.estoque_min %></span>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-danger">+<%= item.deficit_unidades %> un.</span>
+                                    </td>
+                                    <td class="text-end text-muted">
+                                        <%= Number(item.preco_custo).toFixed(2).replace('.', ',' ) %>
+                                    </td>
+                                    <td class="text-end fw-bold text-dark">
+                                        <%= Number(item.custo_reposicao).toFixed(2).replace('.', ',' ) %>
+                                    </td>
+                                </tr>
+                                <% }) %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 2. Faturamento por Canal & Forma de Pagamento -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3">
+                    <h6 class="fw-bold mb-0">💰 2. Faturamento por Categoria / Canal de Operação</h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Canal / Categoria</th>
+                                <th class="text-center">Operações</th>
+                                <th class="text-end">Faturamento (R$)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (revenueByChannel.length===0) { %>
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted py-3">Sem movimentações registradas.
+                                    </td>
+                                </tr>
+                                <% } %>
+                                    <% revenueByChannel.forEach((row)=> { %>
+                                        <tr>
+                                            <td class="fw-semibold">
+                                                <%= row.canal %>
+                                            </td>
+                                            <td class="text-center">
+                                                <%= row.total_operacoes %>
+                                            </td>
+                                            <td class="text-end fw-bold text-success">
+                                                <%= Number(row.faturamento_total).toFixed(2).replace('.', ',' ) %>
+                                            </td>
+                                        </tr>
+                                        <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3">
+                    <h6 class="fw-bold mb-0">💳 3. Vendas no PDV por Forma de Pagamento</h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Meio de Pagamento</th>
+                                <th class="text-center">Vendas</th>
+                                <th class="text-end">Ticket Médio (R$)</th>
+                                <th class="text-end">Total (R$)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (revenueByPayment.length===0) { %>
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-3">Nenhuma venda registrada.</td>
+                                </tr>
+                                <% } %>
+                                    <% revenueByPayment.forEach((pm)=> { %>
+                                        <tr>
+                                            <td>
+                                                <span class="badge bg-light text-dark border font-monospace">
+                                                    <%= pm.forma_pagamento %>
+                                                </span>
+                                            </td>
+                                            <td class="text-center">
+                                                <%= pm.qtd_transacoes %>
+                                            </td>
+                                            <td class="text-end text-muted">
+                                                <%= Number(pm.ticket_medio).toFixed(2).replace('.', ',' ) %>
+                                            </td>
+                                            <td class="text-end fw-bold text-success">
+                                                <%= Number(pm.faturamento_total).toFixed(2).replace('.', ',' ) %>
+                                            </td>
+                                        </tr>
+                                        <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Ranking de Itens Mais Vendidos & Top Clientes -->
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3">
+                    <h6 class="fw-bold mb-0">🏆 4. Ranking de Itens Mais Vendidos (PDV)</h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Item do Catálogo</th>
+                                <th class="text-center">Qtd. Vendida</th>
+                                <th class="text-end">Receita (R$)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (topSellingItems.length===0) { %>
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted py-3">Nenhum item vendido ainda.</td>
+                                </tr>
+                                <% } %>
+                                    <% topSellingItems.forEach((item, idx)=> { %>
+                                        <tr>
+                                            <td>
+                                                <span class="text-muted fw-bold me-1">
+                                                    <%= idx + 1 %>º
+                                                </span>
+                                                <span class="fw-semibold">
+                                                    <%= item.item_nome %>
+                                                </span>
+                                                <span class="badge bg-light text-secondary border ms-1">
+                                                    <%= item.tipo_item %>
+                                                </span>
+                                            </td>
+                                            <td class="text-center fw-bold">
+                                                <%= item.total_unidades_vendidas %> un.
+                                            </td>
+                                            <td class="text-end fw-semibold text-success">
+                                                <%= Number(item.receita_gerada).toFixed(2).replace('.', ',' ) %>
+                                            </td>
+                                        </tr>
+                                        <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3">
+                    <h6 class="fw-bold mb-0">👑 5. Maiores Clientes (PDV + Gráfica Rápida)</h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Cliente</th>
+                                <th class="text-center">Vendas / OS</th>
+                                <th class="text-end">Receita Total (R$)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (topCustomers.length===0) { %>
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted py-3">Sem clientes com faturamento.
+                                    </td>
+                                </tr>
+                                <% } %>
+                                    <% topCustomers.forEach((cli)=> { %>
+                                        <tr>
+                                            <td>
+                                                <div class="fw-semibold">
+                                                    <%= cli.nome %>
+                                                </div>
+                                                <div class="small text-muted font-monospace">
+                                                    <%= cli.cpf_cnpj || '-' %>
+                                                </div>
+                                            </td>
+                                            <td class="text-center small">
+                                                <%= cli.qtd_vendas %> venda(s) &bull; <%= cli.qtd_os_concluidas %> OS
+                                            </td>
+                                            <td class="text-end fw-bold text-primary">
+                                                <%= Number(cli.receita_total_cliente).toFixed(2).replace('.', ',' ) %>
+                                            </td>
+                                        </tr>
+                                        <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <%- include('../partials/footer') %>

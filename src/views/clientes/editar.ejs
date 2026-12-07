@@ -1,0 +1,57 @@
+<%- include('../partials/header', { pageTitle: 'Editar Cliente' }) %>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="fw-bold text-primary mb-0">✏️ Editar Cliente #<%= customer.id_cliente %>
+            </h2>
+            <p class="text-muted small mb-0">
+                Cadastrado em <%= customer.data_cadastro ? new Date(customer.data_cadastro).toLocaleDateString('pt-BR',
+                    { timeZone: 'UTC' }) : '-' %>
+            </p>
+        </div>
+        <a href="/clientes" class="btn btn-outline-secondary btn-sm">&larr; Voltar para Clientes</a>
+    </div>
+
+    <% if (errorMessage) { %>
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <%= errorMessage %>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+        </div>
+        <% } %>
+
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <form method="POST" action="/clientes/<%= customer.id_cliente %>/editar">
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Nome Completo / Razão Social *</label>
+                                <input type="text" name="nome" class="form-control" maxlength="100"
+                                    value="<%= customer.nome %>" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">CPF / CNPJ</label>
+                                <input type="text" name="cpf_cnpj" class="form-control" maxlength="18"
+                                    value="<%= customer.cpf_cnpj || '' %>" placeholder="000.000.000-00" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Telefone</label>
+                                <input type="text" name="telefone" class="form-control" maxlength="20"
+                                    value="<%= customer.telefone || '' %>" placeholder="(31) 99999-0000" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">E-mail</label>
+                                <input type="email" name="email" class="form-control" maxlength="100"
+                                    value="<%= customer.email || '' %>" placeholder="cliente@email.com" />
+                            </div>
+                        </div>
+
+                        <hr class="my-4" />
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="/clientes" class="btn btn-outline-secondary">Cancelar</a>
+                            <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <%- include('../partials/footer') %>

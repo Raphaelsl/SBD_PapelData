@@ -1,0 +1,233 @@
+<%- include('../partials/header', { pageTitle: 'Nova Venda (PDV)' }) %>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="fw-bold text-success mb-0">🛒 Frente de Caixa — Nova Venda</h2>
+            <p class="text-muted small mb-0">
+                Transação ACID: grava <code>venda</code> + <code>item_venda</code> e atualiza
+                <code>produto.qtd_estoque</code> atomicamente
+            </p>
+        </div>
+        <a href="/vendas" class="btn btn-outline-secondary btn-sm">&larr; Voltar para Histórico</a>
+    </div>
+
+    <% if (errorMessage) { %>
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <%= errorMessage %>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+        </div>
+        <% } %>
+
+            <form method="POST" action="/vendas" id="formVenda">
+                <div class="row g-4">
+                    <!-- Coluna Esquerda: Seleção de Itens + Tabela do Carrinho -->
+                    <div class="col-lg-8">
+                        <div class="card shadow-sm border-0 mb-3">
+                            <div class="card-body">
+                                <h6 class="fw-bold mb-3">1. Adicionar Item ao Carrinho</h6>
+                                <div class="row g-2 align-items-end">
+                                    <div class="col-md-8">
+                                        <label class="form-label small fw-semibold mb-1">Produto ou Serviço
+                                            Rápido</label>
+                                        <select id="selectItemCatalogo" class="form-select">
+                                            <option value="">Selecione um item...</option>
+                                            <% catalogItems.forEach((item)=> { %>
+                                                <option value="<%= item.id_item %>" data-name="<%= item.nome %>"
+                                                    data-type="<%= item.tipo_item %>"
+                                                    data-price="<%= Number(item.preco_unitario).toFixed(2) %>"
+                                                    data-stock="<%= item.tipo_item === 'PRODUTO' ? item.qtd_estoque : '' %>">
+                                                    [<%= item.tipo_item %>] <%= item.nome %> — R$ <%=
+                                                                Number(item.preco_unitario).toFixed(2).replace('.', ','
+                                                                ) %>
+                                                                <%= item.tipo_item==='PRODUTO' ? '(Estoque: ' +
+                                                                    item.qtd_estoque + ')' : '' %>
+                                                </option>
+                                                <% }) %>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label small fw-semibold mb-1">Qtd.</label>
+                                        <input type="number" id="inputQtdItem" class="form-control" min="1" value="1" />
+                                    </div>
+                                    <div class="col-md-2 d-grid">
+                                        <button type="button" id="btnAdicionarCarrinho" class="btn btn-primary">
+                                            + Incluir
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card shadow-sm border-0">
+                            <div class="card-header bg-white py-3">
+                                <h6 class="fw-bold mb-0">2. Itens no Carrinho</h6>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Item</th>
+                                            <th class="text-center">Tipo</th>
+                                            <th class="text-center">Qtd.</th>
+                                            <th class="text-end">Preço Unit. (R$)</th>
+                                            <th class="text-end">Subtotal (R$)</th>
+                                            <th class="text-end">Remover</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbodyCarrinho">
+                                        <tr id="rowCarrinhoVazio">
+                                            <td colspan="6" class="text-center text-muted py-4">
+                                                O carrinho está vazio. Selecione os itens acima para iniciar a venda.
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Coluna Direita: Cliente, Forma de Pagamento e Fechamento -->
+                    <div class="col-lg-4">
+                        <div class="card shadow-sm border-0">
+                            <div class="card-body">
+                                <h6 class="fw-bold mb-3">3. Fechamento do Pedido</h6>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Cliente (Opcional)</label>
+                                    <select name="id_cliente" class="form-select">
+                                        <option value="">Consumidor de Balcão (Sem cadastro)</option>
+                                        <% customers.forEach((cli)=> { %>
+                                            <option value="<%= cli.id_cliente %>">
+                                                <%= cli.nome %>
+                                                    <%= cli.cpf_cnpj ? '(' + cli.cpf_cnpj + ')' : '' %>
+                                            </option>
+                                            <% }) %>
+                                    </select>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="form-label small fw-semibold">Forma de Pagamento *</label>
+                                    <select name="forma_pagamento" class="form-select" required>
+                                        <% paymentMethods.forEach((pm)=> { %>
+                                            <option value="<%= pm %>">
+                                                <%= pm.replace('_', ' ' ) %>
+                                            </option>
+                                            <% }) %>
+                                    </select>
+                                </div>
+
+                                <div
+                                    class="bg-success-subtle rounded p-3 mb-3 text-center border border-success-subtle">
+                                    <div class="small fw-semibold text-success-emphasis">TOTAL ESTIMADO DA VENDA</div>
+                                    <div class="display-6 fw-bold text-success" id="displayTotalVenda">R$ 0,00</div>
+                                </div>
+
+                                <div class="d-grid">
+                                    <button type="submit" id="btnFinalizarVenda" class="btn btn-success btn-lg fw-bold"
+                                        disabled>
+                                        Finalizar Venda
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <script>
+                const cart = new Map();
+                const selectItem = document.getElementById('selectItemCatalogo');
+                const inputQtd = document.getElementById('inputQtdItem');
+                const btnAdd = document.getElementById('btnAdicionarCarrinho');
+                const tbodyCart = document.getElementById('tbodyCarrinho');
+                const displayTotal = document.getElementById('displayTotalVenda');
+                const btnFinish = document.getElementById('btnFinalizarVenda');
+
+                function formatBRL(value) {
+                    return 'R$ ' + value.toFixed(2).replace('.', ',');
+                }
+
+                function renderCart() {
+                    tbodyCart.innerHTML = '';
+                    if (cart.size === 0) {
+                        tbodyCart.innerHTML = `
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">
+                        O carrinho está vazio. Selecione os itens acima para iniciar a venda.
+                    </td>
+                </tr>
+            `;
+                        displayTotal.textContent = 'R$ 0,00';
+                        btnFinish.disabled = true;
+                        return;
+                    }
+
+                    let total = 0;
+                    cart.forEach((item) => {
+                        const subtotal = item.price * item.qty;
+                        total += subtotal;
+
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                <td class="fw-semibold">
+                    ${item.name}
+                    <input type="hidden" name="id_item" value="${item.id}" />
+                    <input type="hidden" name="qtd" value="${item.qty}" />
+                </td>
+                <td class="text-center"><span class="badge bg-light text-dark border">${item.type}</span></td>
+                <td class="text-center fw-bold">${item.qty}</td>
+                <td class="text-end text-muted">${item.price.toFixed(2).replace('.', ',')}</td>
+                <td class="text-end fw-semibold text-success">${subtotal.toFixed(2).replace('.', ',')}</td>
+                <td class="text-end">
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-remove-id="${item.id}">
+                        &times;
+                    </button>
+                </td>
+            `;
+                        tbodyCart.appendChild(tr);
+                    });
+
+                    displayTotal.textContent = formatBRL(total);
+                    btnFinish.disabled = false;
+                }
+
+                btnAdd.addEventListener('click', () => {
+                    const option = selectItem.options[selectItem.selectedIndex];
+                    const id = option.value;
+                    const qtyToAdd = Number.parseInt(inputQtd.value, 10);
+
+                    if (!id || Number.isNaN(qtyToAdd) || qtyToAdd <= 0) {
+                        alert('Selecione um item e informe uma quantidade válida.');
+                        return;
+                    }
+
+                    const name = option.getAttribute('data-name');
+                    const type = option.getAttribute('data-type');
+                    const price = Number.parseFloat(option.getAttribute('data-price'));
+                    const stockAttr = option.getAttribute('data-stock');
+                    const maxStock = stockAttr !== '' ? Number.parseInt(stockAttr, 10) : null;
+
+                    const existing = cart.get(id);
+                    const newQty = (existing ? existing.qty : 0) + qtyToAdd;
+
+                    if (maxStock !== null && newQty > maxStock) {
+                        alert(`Quantidade solicitada (${newQty}) excede o estoque disponível (${maxStock}) para "${name}".`);
+                        return;
+                    }
+
+                    cart.set(id, { id, name, type, price, qty: newQty });
+                    selectItem.value = '';
+                    inputQtd.value = '1';
+                    renderCart();
+                });
+
+                tbodyCart.addEventListener('click', (event) => {
+                    const removeBtn = event.target.closest('[data-remove-id]');
+                    if (removeBtn) {
+                        cart.delete(removeBtn.getAttribute('data-remove-id'));
+                        renderCart();
+                    }
+                });
+            </script>
+
+            <%- include('../partials/footer') %>

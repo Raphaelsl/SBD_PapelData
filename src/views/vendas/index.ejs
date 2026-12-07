@@ -1,0 +1,94 @@
+<%- include('../partials/header', { pageTitle: 'Vendas & Atendimento' }) %>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h2 class="fw-bold text-primary mb-0">🛒 Vendas &amp; Atendimento (PDV)</h2>
+            <p class="text-muted small mb-0">
+                Histórico transacional de vendas com baixa automática de estoque (<code>venda</code> &rarr;
+                <code>item_venda</code>)
+            </p>
+        </div>
+        <a href="/vendas/nova" class="btn btn-success fw-semibold">
+            + Nova Venda (Abrir Caixa)
+        </a>
+    </div>
+
+    <% if (successMessage) { %>
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <%= successMessage %>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+        </div>
+        <% } %>
+
+            <% if (errorMessage) { %>
+                <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+                    <%= errorMessage %>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                </div>
+                <% } %>
+
+                    <div class="card shadow-sm border-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Venda #</th>
+                                        <th>Data / Hora</th>
+                                        <th>Cliente</th>
+                                        <th class="text-center">Pagamento</th>
+                                        <th class="text-center">Itens / Unidades</th>
+                                        <th class="text-end">Valor Total (R$)</th>
+                                        <th class="text-end">Comprovante</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% if (sales.length===0) { %>
+                                        <tr>
+                                            <td colspan="7" class="text-center text-muted py-4">
+                                                Nenhuma venda registrada até o momento.
+                                            </td>
+                                        </tr>
+                                        <% } %>
+                                            <% sales.forEach((v)=> { %>
+                                                <tr>
+                                                    <td class="fw-bold text-primary">#<%= v.id_venda %>
+                                                    </td>
+                                                    <td class="small">
+                                                        <%= new Date(v.data_venda).toLocaleString('pt-BR') %>
+                                                    </td>
+                                                    <td>
+                                                        <% if (v.cliente_nome) { %>
+                                                            <span class="fw-semibold">
+                                                                <%= v.cliente_nome %>
+                                                            </span>
+                                                            <% } else { %>
+                                                                <span class="text-muted fst-italic">Consumidor de
+                                                                    Balcão</span>
+                                                                <% } %>
+                                                    </td>
+                                                    <td class="text-center">
+                                                        <span class="badge bg-light text-dark border font-monospace">
+                                                            <%= v.forma_pagamento %>
+                                                        </span>
+                                                    </td>
+                                                    <td class="text-center small">
+                                                        <%= v.total_itens_distintos %> item(ns) (<%= v.total_unidades %>
+                                                                un.)
+                                                    </td>
+                                                    <td class="text-end fw-bold text-success">
+                                                        <%= Number(v.valor_total).toFixed(2).replace('.', ',' ) %>
+                                                    </td>
+                                                    <td class="text-end">
+                                                        <a href="/vendas/<%= v.id_venda %>"
+                                                            class="btn btn-sm btn-outline-primary">
+                                                            Ver Detalhes
+                                                        </a>
+                                                    </td>
+                                                </tr>
+                                                <% }) %>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <%- include('../partials/footer') %>

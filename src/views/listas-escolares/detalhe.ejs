@@ -1,0 +1,185 @@
+<%- include('../partials/header', { pageTitle: 'Orçamento de Lista Escolar' }) %>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <span class="badge bg-primary mb-1">Ano Letivo <%= schoolList.ano_letivo %></span>
+            <h2 class="fw-bold text-primary mb-0">
+                <%= schoolList.serie_ano %>
+            </h2>
+            <p class="text-muted small mb-0">
+                🏫 <%= schoolList.nome_escola %>
+                    <%= schoolList.cidade ? '• ' + schoolList.cidade : '' %>
+            </p>
+        </div>
+        <a href="/listas-escolares" class="btn btn-outline-secondary btn-sm">&larr; Voltar para Listas</a>
+    </div>
+
+    <% if (successMessage) { %>
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <%= successMessage %>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+        </div>
+        <% } %>
+
+            <% if (errorMessage) { %>
+                <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+                    <%= errorMessage %>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                </div>
+                <% } %>
+
+                    <!-- Resumo do Orçamento -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-body">
+                                    <div class="text-muted small">Itens Obrigatórios</div>
+                                    <div class="fs-4 fw-bold text-primary">
+                                        R$ <%= summary.mandatoryBudget.toFixed(2).replace('.', ',' ) %>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-body">
+                                    <div class="text-muted small">Itens Opcionais</div>
+                                    <div class="fs-4 fw-bold text-secondary">
+                                        R$ <%= summary.optionalBudget.toFixed(2).replace('.', ',' ) %>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card border-0 shadow-sm h-100 bg-success-subtle">
+                                <div class="card-body">
+                                    <div class="text-success-emphasis small fw-semibold">Orçamento Completo da Lista
+                                    </div>
+                                    <div class="fs-4 fw-bold text-success">
+                                        R$ <%= summary.fullBudget.toFixed(2).replace('.', ',' ) %>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Formulário para Adicionar / Atualizar Produto na Lista (Relacionamento N:M) -->
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-body">
+                            <h6 class="fw-bold mb-3">+ Adicionar ou Atualizar Material na Lista</h6>
+                            <form method="POST" action="/listas-escolares/<%= schoolList.id_lista %>/itens"
+                                class="row g-2 align-items-end">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold mb-1">Produto do Catálogo *</label>
+                                    <select name="id_item" class="form-select" required>
+                                        <option value="">Selecione um produto...</option>
+                                        <% products.forEach((prod)=> { %>
+                                            <option value="<%= prod.id_item %>">
+                                                <%= prod.nome %> — R$ <%=
+                                                        Number(prod.preco_venda).toFixed(2).replace('.', ',' ) %>
+                                                        (Estoque: <%= prod.qtd_estoque %>)
+                                            </option>
+                                            <% }) %>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small fw-semibold mb-1">Qtd. Recomendada *</label>
+                                    <input type="number" name="qtd_recomendada" class="form-control" min="1" value="1"
+                                        required />
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" name="obrigatorio" value="true"
+                                            id="checkObrigatorio" checked />
+                                        <label class="form-check-label small fw-semibold" for="checkObrigatorio">
+                                            Item obrigatório
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-2 d-grid">
+                                    <button type="submit" class="btn btn-primary">Salvar Item</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Tabela de Materiais da Lista -->
+                    <div class="card shadow-sm border-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Material Escolar</th>
+                                        <th class="text-center">Tipo</th>
+                                        <th class="text-center">Qtd. Pedida</th>
+                                        <th class="text-center">Disponibilidade (Estoque)</th>
+                                        <th class="text-end">Preço Unit. (R$)</th>
+                                        <th class="text-end">Subtotal (R$)</th>
+                                        <th class="text-end">Ação</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% if (schoolList.items.length===0) { %>
+                                        <tr>
+                                            <td colspan="7" class="text-center text-muted py-4">
+                                                Nenhum material adicionado a esta lista ainda. Utilize o formulário
+                                                acima!
+                                            </td>
+                                        </tr>
+                                        <% } %>
+
+                                            <% schoolList.items.forEach((item)=> { %>
+                                                <tr class="<%= !item.estoque_suficiente ? 'table-warning' : '' %>">
+                                                    <td>
+                                                        <div class="fw-semibold">
+                                                            <%= item.produto_nome %>
+                                                        </div>
+                                                        <div class="small text-muted">EAN: <%= item.cod_barras || 'N/A'
+                                                                %>
+                                                        </div>
+                                                    </td>
+                                                    <td class="text-center">
+                                                        <% if (item.obrigatorio) { %>
+                                                            <span
+                                                                class="badge bg-primary-subtle text-primary border border-primary-subtle">Obrigatório</span>
+                                                            <% } else { %>
+                                                                <span
+                                                                    class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Opcional</span>
+                                                                <% } %>
+                                                    </td>
+                                                    <td class="text-center fw-bold">
+                                                        <%= item.qtd_recomendada %>
+                                                    </td>
+                                                    <td class="text-center">
+                                                        <% if (item.estoque_suficiente) { %>
+                                                            <span
+                                                                class="badge bg-success-subtle text-success border border-success-subtle">
+                                                                Disponível (<%= item.qtd_estoque %> un.)
+                                                            </span>
+                                                            <% } else { %>
+                                                                <span class="badge bg-danger">
+                                                                    Falta estoque (Tem <%= item.qtd_estoque %> un.)
+                                                                </span>
+                                                                <% } %>
+                                                    </td>
+                                                    <td class="text-end text-muted">
+                                                        <%= Number(item.preco_venda).toFixed(2).replace('.', ',' ) %>
+                                                    </td>
+                                                    <td class="text-end fw-semibold text-success">
+                                                        <%= Number(item.subtotal_item).toFixed(2).replace('.', ',' ) %>
+                                                    </td>
+                                                    <td class="text-end">
+                                                        <form method="POST"
+                                                            action="/listas-escolares/<%= schoolList.id_lista %>/itens/<%= item.id_item %>/remover">
+                                                            <button type="submit"
+                                                                class="btn btn-sm btn-outline-danger">Remover</button>
+                                                        </form>
+                                                    </td>
+                                                </tr>
+                                                <% }) %>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <%- include('../partials/footer') %>
