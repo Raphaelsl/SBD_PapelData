@@ -1,0 +1,224 @@
+<%- include('../partials/header', { pageTitle: 'Listas Escolares' }) %>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h2 class="fw-bold text-primary mb-0">🎒 Listas de Material Escolar</h2>
+            <p class="text-muted small mb-0">
+                Orçamento automático por escola e série (<code>escola</code> &rarr; <code>lista_escolar</code> &rarr;
+                <code>item_lista_escolar</code>)
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal"
+                data-bs-target="#modalNovaEscola">
+                + Nova Escola
+            </button>
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalNovaLista">
+                + Nova Lista Escolar
+            </button>
+        </div>
+    </div>
+
+    <% if (successMessage) { %>
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <%= successMessage %>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+        </div>
+        <% } %>
+
+            <% if (errorMessage) { %>
+                <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+                    <%= errorMessage %>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                </div>
+                <% } %>
+
+                    <!-- Filtro por Escola -->
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-body">
+                            <form method="GET" action="/listas-escolares" class="row g-2 align-items-center">
+                                <div class="col-md-9">
+                                    <select name="id_escola" class="form-select">
+                                        <option value="">Todas as escolas cadastradas</option>
+                                        <% schools.forEach((esc)=> { %>
+                                            <option value="<%= esc.id_escola %>"
+                                                <%=Number(filters.schoolId)===esc.id_escola ? 'selected' : '' %>
+                                                >
+                                                <%= esc.nome_escola %>
+                                                    <%= esc.cidade ? '(' + esc.cidade + ')' : '' %>
+                                            </option>
+                                            <% }) %>
+                                    </select>
+                                </div>
+                                <div class="col-md-3 d-flex gap-2 justify-content-md-end">
+                                    <button type="submit" class="btn btn-outline-primary">Filtrar</button>
+                                    <a href="/listas-escolares" class="btn btn-outline-secondary">Limpar</a>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Cards de Listas Escolares -->
+                    <div class="row g-3">
+                        <% if (lists.length===0) { %>
+                            <div class="col-12">
+                                <div class="card shadow-sm border-0 text-center py-5 text-muted">
+                                    Nenhuma lista escolar encontrada para o filtro selecionado.
+                                </div>
+                            </div>
+                            <% } %>
+
+                                <% lists.forEach((lista)=> { %>
+                                    <div class="col-md-6 col-lg-4">
+                                        <div class="card h-100 shadow-sm border-0">
+                                            <div class="card-body d-flex flex-column">
+                                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                                    <span class="badge bg-primary">Ano Letivo <%= lista.ano_letivo %>
+                                                            </span>
+                                                    <% if (lista.itens_sem_estoque> 0) { %>
+                                                        <span class="badge bg-warning text-dark">
+                                                            <%= lista.itens_sem_estoque %> item(ns) sem estoque
+                                                        </span>
+                                                        <% } else if (lista.total_itens> 0) { %>
+                                                            <span
+                                                                class="badge bg-success-subtle text-success border border-success-subtle">
+                                                                Pronta entrega
+                                                            </span>
+                                                            <% } %>
+                                                </div>
+
+                                                <h5 class="card-title fw-bold mb-1">
+                                                    <%= lista.serie_ano %>
+                                                </h5>
+                                                <p class="text-muted small mb-3">
+                                                    🏫 <%= lista.nome_escola %>
+                                                        <%= lista.cidade ? '• ' + lista.cidade : '' %>
+                                                </p>
+
+                                                <div class="bg-light rounded p-3 mb-3 mt-auto border">
+                                                    <div class="d-flex justify-content-between small text-muted mb-1">
+                                                        <span>Itens cadastrados:</span>
+                                                        <span class="fw-semibold text-dark">
+                                                            <%= lista.total_itens %>
+                                                        </span>
+                                                    </div>
+                                                    <div class="d-flex justify-content-between small text-muted mb-1">
+                                                        <span>Orçamento Obrigatórios:</span>
+                                                        <span class="fw-semibold text-dark">
+                                                            R$ <%=
+                                                                Number(lista.orcamento_obrigatorio).toFixed(2).replace('.', ','
+                                                                ) %>
+                                                        </span>
+                                                    </div>
+                                                    <div class="d-flex justify-content-between border-top pt-1 mt-1">
+                                                        <span class="fw-semibold small">Orçamento Completo:</span>
+                                                        <span class="fw-bold text-success">
+                                                            R$ <%=
+                                                                Number(lista.orcamento_completo).toFixed(2).replace('.', ','
+                                                                ) %>
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                                <div class="d-flex justify-content-between gap-2">
+                                                    <a href="/listas-escolares/<%= lista.id_lista %>"
+                                                        class="btn btn-primary btn-sm flex-grow-1">
+                                                        Abrir Orçamento &amp; Itens
+                                                    </a>
+                                                    <form method="POST"
+                                                        action="/listas-escolares/<%= lista.id_lista %>/excluir"
+                                                        onsubmit="return confirm('Deseja realmente excluir esta lista escolar e todos os seus itens?');">
+                                                        <button type="submit"
+                                                            class="btn btn-outline-danger btn-sm">Excluir</button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <% }) %>
+                    </div>
+
+                    <!-- Modal Nova Escola -->
+                    <div class="modal fade" id="modalNovaEscola" tabindex="-1" aria-labelledby="modalNovaEscolaLabel"
+                        aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <form method="POST" action="/listas-escolares/escolas">
+                                    <div class="modal-header bg-primary text-white">
+                                        <h5 class="modal-title fw-bold" id="modalNovaEscolaLabel">Cadastrar Nova Escola
+                                        </h5>
+                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                                            aria-label="Fechar"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold">Nome da Escola *</label>
+                                            <input type="text" name="nome_escola" class="form-control" maxlength="100"
+                                                required />
+                                        </div>
+                                        <div class="mb-0">
+                                            <label class="form-label fw-semibold">Cidade</label>
+                                            <input type="text" name="cidade" class="form-control" maxlength="50"
+                                                value="João Monlevade" />
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-outline-secondary"
+                                            data-bs-dismiss="modal">Cancelar</button>
+                                        <button type="submit" class="btn btn-primary">Salvar Escola</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Modal Nova Lista Escolar -->
+                    <div class="modal fade" id="modalNovaLista" tabindex="-1" aria-labelledby="modalNovaListaLabel"
+                        aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <form method="POST" action="/listas-escolares">
+                                    <div class="modal-header bg-primary text-white">
+                                        <h5 class="modal-title fw-bold" id="modalNovaListaLabel">Criar Nova Lista
+                                            Escolar</h5>
+                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                                            aria-label="Fechar"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold">Escola *</label>
+                                            <select name="id_escola" class="form-select" required>
+                                                <option value="">Selecione...</option>
+                                                <% schools.forEach((esc)=> { %>
+                                                    <option value="<%= esc.id_escola %>">
+                                                        <%= esc.nome_escola %>
+                                                            <%= esc.cidade ? '(' + esc.cidade + ')' : '' %>
+                                                    </option>
+                                                    <% }) %>
+                                            </select>
+                                        </div>
+                                        <div class="row g-3">
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-semibold">Ano Letivo *</label>
+                                                <input type="number" name="ano_letivo" class="form-control" min="2024"
+                                                    max="2100" value="2027" required />
+                                            </div>
+                                            <div class="col-md-8">
+                                                <label class="form-label fw-semibold">Série / Ano *</label>
+                                                <input type="text" name="serie_ano" class="form-control" maxlength="50"
+                                                    placeholder="Ex.: 7º Ano - Ensino Fundamental" required />
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-outline-secondary"
+                                            data-bs-dismiss="modal">Cancelar</button>
+                                        <button type="submit" class="btn btn-primary">Criar e Adicionar
+                                            Materiais</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <%- include('../partials/footer') %>

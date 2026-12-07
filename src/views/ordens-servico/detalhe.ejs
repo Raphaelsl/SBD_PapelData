@@ -1,0 +1,228 @@
+<%- include('../partials/header', { pageTitle: 'OS #' + serviceOrder.id_os }) %>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <h2 class="fw-bold text-primary mb-0">🖨️ Ordem de Serviço #<%= serviceOrder.id_os %>
+                </h2>
+                <% if (serviceOrder.status==='ABERTA' ) { %>
+                    <span class="badge bg-info text-dark fs-6">ABERTA</span>
+                    <% } else if (serviceOrder.status==='EM_EXECUCAO' ) { %>
+                        <span class="badge bg-warning text-dark fs-6">EM EXECUÇÃO</span>
+                        <% } else if (serviceOrder.status==='CONCLUIDA' ) { %>
+                            <span class="badge bg-success fs-6">CONCLUÍDA</span>
+                            <% } else { %>
+                                <span class="badge bg-secondary fs-6">CANCELADA</span>
+                                <% } %>
+            </div>
+            <p class="text-muted small mb-0">
+                Aberta em <%= new Date(serviceOrder.data_abertura).toLocaleString('pt-BR') %>
+                    <% if (serviceOrder.data_encerra) { %>
+                        &bull; Encerrada em <%= new Date(serviceOrder.data_encerra).toLocaleDateString('pt-BR', {
+                            timeZone: 'UTC' }) %>
+                            <% } %>
+            </p>
+        </div>
+        <a href="/ordens-servico" class="btn btn-outline-secondary btn-sm">&larr; Voltar para Gráfica Rápida</a>
+    </div>
+
+    <% if (successMessage) { %>
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <%= successMessage %>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+        </div>
+        <% } %>
+
+            <% if (errorMessage) { %>
+                <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+                    <%= errorMessage %>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                </div>
+                <% } %>
+
+                    <!-- Cabeçalho Cliente + Controle de Status + Total -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-5">
+                            <div class="card shadow-sm border-0 h-100">
+                                <div class="card-body">
+                                    <div class="text-muted small fw-semibold mb-1">DADOS DO CLIENTE</div>
+                                    <h5 class="fw-bold mb-1">
+                                        <%= serviceOrder.cliente_nome %>
+                                    </h5>
+                                    <div class="small text-muted">
+                                        CPF/CNPJ: <%= serviceOrder.cliente_cpf_cnpj || 'Não informado' %><br />
+                                            Tel: <%= serviceOrder.cliente_telefone || '-' %> &bull; <%=
+                                                    serviceOrder.cliente_email || '-' %>
+                                    </div>
+                                    <% if (serviceOrder.observacoes) { %>
+                                        <hr class="my-2" />
+                                        <div class="small"><strong>Obs.:</strong>
+                                            <%= serviceOrder.observacoes %>
+                                        </div>
+                                        <% } %>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="card shadow-sm border-0 h-100">
+                                <div class="card-body">
+                                    <div class="text-muted small fw-semibold mb-2">ATUALIZAR STATUS DE EXECUÇÃO</div>
+                                    <form method="POST" action="/ordens-servico/<%= serviceOrder.id_os %>/status"
+                                        class="d-flex gap-2">
+                                        <select name="status" class="form-select">
+                                            <% statuses.forEach((st)=> { %>
+                                                <option value="<%= st %>" <%=serviceOrder.status===st ? 'selected' : ''
+                                                    %>>
+                                                    <%= st %>
+                                                </option>
+                                                <% }) %>
+                                        </select>
+                                        <button type="submit" class="btn btn-primary">Salvar</button>
+                                    </form>
+                                    <div class="form-text small mt-2">
+                                        Ao marcar <code>CONCLUIDA</code> ou <code>CANCELADA</code>, a data de
+                                        encerramento é gravada automaticamente.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="card shadow-sm border-0 h-100 bg-success-subtle">
+                                <div class="card-body d-flex flex-column justify-content-center">
+                                    <div class="text-success-emphasis small fw-semibold">VALOR TOTAL DA OS</div>
+                                    <div class="fs-3 fw-bold text-success">
+                                        R$ <%= Number(serviceOrder.valor_total).toFixed(2).replace('.', ',' ) %>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Formulário para Adicionar Serviço (apenas se OS estiver ABERTA ou EM_EXECUCAO) -->
+                    <% const isEditable=serviceOrder.status==='ABERTA' || serviceOrder.status==='EM_EXECUCAO' ; %>
+                        <% if (isEditable) { %>
+                            <div class="card shadow-sm border-0 mb-4">
+                                <div class="card-body">
+                                    <h6 class="fw-bold mb-3">+ Adicionar ou Atualizar Serviço nesta OS</h6>
+                                    <form method="POST" action="/ordens-servico/<%= serviceOrder.id_os %>/itens"
+                                        class="row g-2 align-items-end">
+                                        <div class="col-md-4">
+                                            <label class="form-label small fw-semibold mb-1">Serviço *</label>
+                                            <select name="id_servico" id="selectServico" class="form-select" required>
+                                                <option value="" data-price="">Selecione...</option>
+                                                <% activeServices.forEach((srv)=> { %>
+                                                    <option value="<%= srv.id_item %>"
+                                                        data-price="<%= Number(srv.preco_base_unid).toFixed(2) %>">
+                                                        <%= srv.nome %> (Base: R$ <%=
+                                                                Number(srv.preco_base_unid).toFixed(2).replace('.', ','
+                                                                ) %>)
+                                                    </option>
+                                                    <% }) %>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label small fw-semibold mb-1">Qtd. *</label>
+                                            <input type="number" name="qtd" class="form-control" min="1" value="1"
+                                                required />
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label small fw-semibold mb-1">Preço Aplic. (R$) *</label>
+                                            <input type="number" name="preco_apli" id="inputPrecoApli"
+                                                class="form-control" min="0" step="0.01" required />
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label small fw-semibold mb-1">Especificação
+                                                Técnica</label>
+                                            <input type="text" name="espec_tec" class="form-control" maxlength="255"
+                                                placeholder="Ex.: Couchê 180g frente/verso" />
+                                        </div>
+                                        <div class="col-md-1 d-grid">
+                                            <button type="submit" class="btn btn-primary">Salvar</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                            <% } %>
+
+                                <!-- Tabela de Serviços da OS -->
+                                <div class="card shadow-sm border-0">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover align-middle mb-0">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Serviço</th>
+                                                    <th>Especificação Técnica</th>
+                                                    <th class="text-center">Qtd.</th>
+                                                    <th class="text-end">Preço Base (R$)</th>
+                                                    <th class="text-end">Preço Aplicado (R$)</th>
+                                                    <th class="text-end">Subtotal (R$)</th>
+                                                    <% if (isEditable) { %>
+                                                        <th class="text-end">Ação</th>
+                                                        <% } %>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <% if (serviceOrder.items.length===0) { %>
+                                                    <tr>
+                                                        <td colspan="<%= isEditable ? 7 : 6 %>"
+                                                            class="text-center text-muted py-4">
+                                                            Nenhum serviço adicionado a esta Ordem de Serviço ainda.
+                                                        </td>
+                                                    </tr>
+                                                    <% } %>
+                                                        <% serviceOrder.items.forEach((item)=> { %>
+                                                            <tr>
+                                                                <td class="fw-semibold">
+                                                                    <%= item.servico_nome %>
+                                                                </td>
+                                                                <td class="small text-muted">
+                                                                    <%= item.espec_tec || '-' %>
+                                                                </td>
+                                                                <td class="text-center fw-bold">
+                                                                    <%= item.qtd %>
+                                                                </td>
+                                                                <td class="text-end text-muted small">
+                                                                    <%= Number(item.preco_base_unid).toFixed(2).replace('.', ','
+                                                                        ) %>
+                                                                </td>
+                                                                <td class="text-end">
+                                                                    <%= Number(item.preco_apli).toFixed(2).replace('.', ','
+                                                                        ) %>
+                                                                </td>
+                                                                <td class="text-end fw-semibold text-success">
+                                                                    <%= Number(item.subtotal_item).toFixed(2).replace('.', ','
+                                                                        ) %>
+                                                                </td>
+                                                                <% if (isEditable) { %>
+                                                                    <td class="text-end">
+                                                                        <form method="POST"
+                                                                            action="/ordens-servico/<%= serviceOrder.id_os %>/itens/<%= item.id_servico %>/remover">
+                                                                            <button type="submit"
+                                                                                class="btn btn-sm btn-outline-danger">Remover</button>
+                                                                        </form>
+                                                                    </td>
+                                                                    <% } %>
+                                                            </tr>
+                                                            <% }) %>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                <script>
+                                    const selectServico = document.getElementById('selectServico');
+                                    const inputPrecoApli = document.getElementById('inputPrecoApli');
+                                    if (selectServico && inputPrecoApli) {
+                                        selectServico.addEventListener('change', () => {
+                                            const selectedOption = selectServico.options[selectServico.selectedIndex];
+                                            const basePrice = selectedOption.getAttribute('data-price');
+                                            if (basePrice) {
+                                                inputPrecoApli.value = basePrice;
+                                            }
+                                        });
+                                    }
+                                </script>
+
+                                <%- include('../partials/footer') %>
