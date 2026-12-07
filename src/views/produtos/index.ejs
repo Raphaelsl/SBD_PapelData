@@ -1,0 +1,219 @@
+<%- include('../partials/header', { pageTitle: 'Produtos & Estoque' }) %>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h2 class="fw-bold text-primary mb-0">📦 Produtos &amp; Estoque</h2>
+            <p class="text-muted small mb-0">
+                Gerenciamento do catálogo de papelaria (especialização <code>item_catalogo</code> &rarr;
+                <code>produto</code>)
+            </p>
+        </div>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalNovoProduto">
+            + Novo Produto
+        </button>
+    </div>
+
+    <% if (successMessage) { %>
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <%= successMessage %>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+        </div>
+        <% } %>
+
+            <% if (errorMessage) { %>
+                <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+                    <%= errorMessage %>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                </div>
+                <% } %>
+
+                    <!-- Filtros de Busca -->
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-body">
+                            <form method="GET" action="/produtos" class="row g-2 align-items-center">
+                                <div class="col-md-6">
+                                    <input type="text" name="busca" class="form-control"
+                                        placeholder="Buscar por nome ou código de barras..."
+                                        value="<%= filters.search %>" />
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="estoque_baixo" value="1"
+                                            id="checkEstoqueBaixo" <%=filters.lowStockOnly ? 'checked' : '' %>
+                                        />
+                                        <label class="form-check-label small fw-semibold text-danger"
+                                            for="checkEstoqueBaixo">
+                                            Apenas estoque crítico (&lt; mín.)
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 d-flex gap-2 justify-content-md-end">
+                                    <button type="submit" class="btn btn-outline-primary">Filtrar</button>
+                                    <a href="/produtos" class="btn btn-outline-secondary">Limpar</a>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Tabela de Produtos -->
+                    <div class="card shadow-sm border-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Produto / Cód. Barras</th>
+                                        <th>Fornecedor</th>
+                                        <th class="text-center">Estoque (Atual / Mín.)</th>
+                                        <th class="text-end">Custo (R$)</th>
+                                        <th class="text-end">Venda (R$)</th>
+                                        <th class="text-center">Status</th>
+                                        <th class="text-end">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% if (products.length===0) { %>
+                                        <tr>
+                                            <td colspan="8" class="text-center text-muted py-4">
+                                                Nenhum produto encontrado para os filtros informados.
+                                            </td>
+                                        </tr>
+                                        <% } %>
+                                            <% products.forEach((prod)=> { %>
+                                                <tr class="<%= prod.estoque_baixo ? 'table-warning' : '' %>">
+                                                    <td class="fw-semibold text-secondary">
+                                                        <%= prod.id_item %>
+                                                    </td>
+                                                    <td>
+                                                        <div class="fw-semibold">
+                                                            <%= prod.nome %>
+                                                        </div>
+                                                        <div class="small text-muted">
+                                                            EAN: <%= prod.cod_barras || 'N/A' %>
+                                                                <% if (prod.descricao) { %>
+                                                                    &bull; <%= prod.descricao %>
+                                                                        <% } %>
+                                                        </div>
+                                                    </td>
+                                                    <td class="small">
+                                                        <%= prod.fornecedor_nome %>
+                                                    </td>
+                                                    <td class="text-center">
+                                                        <span
+                                                            class="fw-bold <%= prod.estoque_baixo ? 'text-danger' : 'text-dark' %>">
+                                                            <%= prod.qtd_estoque %>
+                                                        </span>
+                                                        <span class="text-muted small">/ <%= prod.estoque_min %></span>
+                                                        <% if (prod.estoque_baixo) { %>
+                                                            <div><span class="badge bg-danger">Estoque Crítico</span>
+                                                            </div>
+                                                            <% } %>
+                                                    </td>
+                                                    <td class="text-end text-muted">
+                                                        <%= Number(prod.preco_custo).toFixed(2).replace('.', ',' ) %>
+                                                    </td>
+                                                    <td class="text-end fw-semibold text-success">
+                                                        <%= Number(prod.preco_venda).toFixed(2).replace('.', ',' ) %>
+                                                    </td>
+                                                    <td class="text-center">
+                                                        <% if (prod.ativo) { %>
+                                                            <span
+                                                                class="badge bg-success-subtle text-success border border-success-subtle">Ativo</span>
+                                                            <% } else { %>
+                                                                <span class="badge bg-secondary">Inativo</span>
+                                                                <% } %>
+                                                    </td>
+                                                    <td class="text-end">
+                                                        <div class="d-inline-flex gap-1">
+                                                            <a href="/produtos/<%= prod.id_item %>/editar"
+                                                                class="btn btn-sm btn-outline-primary">
+                                                                Editar
+                                                            </a>
+                                                            <form method="POST"
+                                                                action="/produtos/<%= prod.id_item %>/excluir"
+                                                                onsubmit="return confirm('Deseja realmente excluir este produto?');">
+                                                                <button type="submit"
+                                                                    class="btn btn-sm btn-outline-danger">Excluir</button>
+                                                            </form>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                                <% }) %>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Modal Novo Produto -->
+                    <div class="modal fade" id="modalNovoProduto" tabindex="-1" aria-labelledby="modalNovoProdutoLabel"
+                        aria-hidden="true">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                                <form method="POST" action="/produtos">
+                                    <div class="modal-header bg-primary text-white">
+                                        <h5 class="modal-title fw-bold" id="modalNovoProdutoLabel">Cadastrar Novo
+                                            Produto</h5>
+                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                                            aria-label="Fechar"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="row g-3">
+                                            <div class="col-md-8">
+                                                <label class="form-label fw-semibold">Nome do Produto *</label>
+                                                <input type="text" name="nome" class="form-control" maxlength="100"
+                                                    required />
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-semibold">Código de Barras (EAN)</label>
+                                                <input type="text" name="cod_barras" class="form-control"
+                                                    maxlength="50" />
+                                            </div>
+                                            <div class="col-12">
+                                                <label class="form-label fw-semibold">Descrição</label>
+                                                <input type="text" name="descricao" class="form-control"
+                                                    maxlength="255" />
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label fw-semibold">Fornecedor *</label>
+                                                <select name="id_fornecedor" class="form-select" required>
+                                                    <option value="">Selecione...</option>
+                                                    <% suppliers.forEach((sup)=> { %>
+                                                        <option value="<%= sup.id_fornecedor %>">
+                                                            <%= sup.razao_social %> (<%= sup.cnpj %>)
+                                                        </option>
+                                                        <% }) %>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label fw-semibold">Qtd. Estoque *</label>
+                                                <input type="number" name="qtd_estoque" class="form-control" min="0"
+                                                    value="0" required />
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label fw-semibold">Estoque Mínimo *</label>
+                                                <input type="number" name="estoque_min" class="form-control" min="0"
+                                                    value="5" required />
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label fw-semibold">Preço de Custo (R$) *</label>
+                                                <input type="number" name="preco_custo" class="form-control" min="0"
+                                                    step="0.01" required />
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label fw-semibold">Preço de Venda (R$) *</label>
+                                                <input type="number" name="preco_venda" class="form-control" min="0"
+                                                    step="0.01" required />
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-outline-secondary"
+                                            data-bs-dismiss="modal">Cancelar</button>
+                                        <button type="submit" class="btn btn-primary">Salvar Produto</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <%- include('../partials/footer') %>
