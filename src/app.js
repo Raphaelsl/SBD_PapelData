@@ -1,24 +1,26 @@
 const path = require('path');
 const express = require('express');
 const indexRoutes = require('./routes/index');
+const produtosRoutes = require('./routes/produtos');
 const app = express();
-//ejs
+// View engine (EJS)
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
-//imagens
+// Static assets
 app.use(express.static(path.join(__dirname, 'public')));
-// Leitura de formulários HTML (POST) e JSON
+// Body parsers (HTML form POST and JSON)
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
-//rotes
+// Routes
 app.use('/', indexRoutes);
-// 404
+app.use('/produtos', produtosRoutes);
+// 404 handler
 app.use((req, res) => {
     res.status(404).render('404');
 });
-//tratador de erros
+// Global error handler
 app.use((err, req, res, next) => {
-    console.error('[erro]', err.message);
+    console.error('[error]', err.message);
     res.status(500).render('error', {
         message: 'Não foi possível concluir a operação no banco de dados.',
     });
