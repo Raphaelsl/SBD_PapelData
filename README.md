@@ -5,7 +5,11 @@ Projeto de Implementação da disciplina **CSI602 – Banco de Dados I** (UFOP /
 O **PapelData** é um Sistema de Banco de Dados (SBD) relacional com interface web desenvolvido para gerenciar as operações de uma **Papelaria e Gráfica Rápida**, incluindo controle de estoque de produtos, montagem e orçamento de **Listas de Material Escolar**, ordens de serviço de **Gráfica Rápida** e registro transacional de **Vendas**.
 
 
-https://github.com/user-attachments/assets/dba7e7f5-d16c-4810-9771-e0df81615123
+
+
+https://github.com/user-attachments/assets/44c0741c-f476-4ce3-8df3-4285ce542fd3
+
+
 
 
 
