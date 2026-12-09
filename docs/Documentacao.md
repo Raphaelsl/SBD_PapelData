@@ -43,15 +43,15 @@
   4. Relatório consolidado de faturamento e itens mais comercializados.
 
 # Diagrama de Entidade e Relacionamento
-[Modelo ER.pdf](https://github.com/user-attachments/files/34998710/Modelo.ER.pdf)
-<img width="1007" height="837" alt="Captura de tela 2026-11-18 091439" src="https://github.com/user-attachments/assets/a71e04d1-e10a-491e-8113-2ebf5a7c0248" />
-
+[modelo er corrigido.pdf](https://github.com/user-attachments/files/36120448/modelo.er.corrigido.pdf)
+<img width="3508" height="2479" alt="modelo er corrigido_page-0001" src="https://github.com/user-attachments/assets/c1a13aea-4ca7-4012-ae58-c2ccf40845d3" />
 
 
 # Modelo Logico
-[Modelo Relacional.pdf](https://github.com/user-attachments/files/35045692/Modelo.Relacional.pdf)  
+[uml corrigido - BRMW.pdf](https://github.com/user-attachments/files/36120474/uml.corrigido.-.BRMW.pdf)
 
-<img width="500" height="528" alt="image" src="https://github.com/user-attachments/assets/c4477bce-cbe7-45bd-934c-e54f080e3fc3" />  
+<img width="3508" height="2479" alt="uml corrigido - BRMW_page-0001" src="https://github.com/user-attachments/assets/ea6bcebf-a5ce-4e03-adcf-2460f7547896" />
+ 
 
 [Modelo_Lógico_Relacional.md](https://github.com/user-attachments/files/35045827/Modelo_Logico_Relacional.md)
 
